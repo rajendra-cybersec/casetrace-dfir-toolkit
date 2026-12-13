@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}{{ case.title }}{% endblock %}
+{% block body %}
+<section class="hero">
+  <a class="muted" href="{{ url_for('home') }}">← All cases</a>
+  <h1>{{ case.title }}</h1>
+  {% if case.notes %}<p class="preserve">{{ case.notes }}</p>{% endif %}
+  <nav class="actions" aria-label="Case sections">
+    <a href="#evidence">Evidence</a><a href="#timeline">Timeline</a>
+    <a href="#activity">Activity</a><a class="button" href="{{ url_for('report', case_id=case.id) }}">Forensic report</a>
+  </nav>
+</section>
+<div class="grid">
+  <section class="panel" id="evidence">
+    <h2>Evidence <span class="pill">{{ evidence|length }}</span></h2>
+    {% for item in evidence %}
+    <details id="evidence-{{ item.id }}">
+      <summary><strong>{{ item.name }}</strong><span class="muted">{{ kinds[item.kind] }} · {{ item.count }} events</span></summary>
+      <div class="detail">
+        <p>{{ item.status }} · {{ item.acquired }}{% if item.source %} · {{ item.source }}{% endif %}</p>
+        <dl><dt>SHA-256</dt><dd><code>{{ item.sha256 }}</code></dd><dt>MD5</dt><dd><code>{{ item.md5 }}</code></dd>
+        {% for key, value in item.metadata.items() %}
+          <dt>{{ key }}</dt><dd>{{ value|join(', ') if value is sequence and value is not string else value }}</dd>
+        {% endfor %}</dl>
+        <form action="{{ url_for('verify', case_id=case.id, evidence_id=item.id) }}" method="post">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="secondary">Verify integrity</button>
+        </form>
+      </div>
+    </details>
+    {% else %}<p class="empty">No evidence has been acquired for this case.</p>{% endfor %}
+  </section>
+  <section class="panel">
+    <h2>Add evidence</h2>
+    <form action="{{ url_for('upload', case_id=case.id) }}" method="post" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label>Artifact type<select name="kind">{% for key, value in kinds.items() %}<option value="{{ key }}">{{ value }}</option>{% endfor %}</select></label>
+      <label>Evidence file<input type="file" name="artifact" required></label>
+      <label>Source or acquisition note<input name="source" maxlength="400" placeholder="Host, collector, or export method"></label>
+      <button>Acquire and analyze</button>
+    </form>
+  </section>
+</div>
+<section class="panel section" id="timeline">
+  <div class="section-head"><h2>Timeline <span class="pill">UTC</span></h2>
+    <a class="button secondary" href="{{ url_for('export', case_id=case.id, category=category) }}">Export CSV</a></div>
+  <form method="get" action="{{ url_for('workspace', case_id=case.id, _anchor='timeline') }}" class="actions">
+    <label for="category">Event type</label><select id="category" name="category">
+    <option value="">All events</option>
+    {% for row in categories %}<option {% if row.category == category %}selected{% endif %}>{{ row.category }}</option>{% endfor %}
+    </select><button class="secondary">Filter</button>
+  </form>
+  {% if more %}<p class="muted">Showing the first 500 rows. The CSV includes all matching rows.</p>{% endif %}
+  {% include 'timeline.html' %}
+</section>
+<section class="panel section" id="notes">
+  <h2>Investigation notes</h2>
+  <form class="stack" method="post" action="{{ url_for('update_notes', case_id=case.id) }}">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>Scope, findings, and open questions<textarea name="notes" rows="4" maxlength="4000">{{ case.notes }}</textarea></label>
+    <button class="secondary">Save notes</button>
+  </form>
+</section>
+<section class="panel section" id="activity">
+  <h2>Case activity</h2>
+  {% include 'audit.html' %}
+</section>
+{% endblock %}

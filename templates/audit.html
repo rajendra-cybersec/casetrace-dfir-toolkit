@@ -1,0 +1,5 @@
+<ul class="audit">
+{% for row in audit %}
+  <li><time>{{ row.timestamp }}</time><strong>{{ row.action }}</strong><span>{{ row.detail }}</span></li>
+{% endfor %}
+</ul>

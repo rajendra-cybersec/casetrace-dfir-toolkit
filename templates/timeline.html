@@ -1,0 +1,12 @@
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Timestamp (UTC)</th><th scope="col">Event</th><th scope="col">Evidence</th></tr></thead>
+  <tbody>
+  {% for row in events %}
+    <tr><td><time datetime="{{ row.timestamp }}">{{ row.timestamp.replace('T', ' ')[:-6] }}</time></td>
+      <td><span class="pill">{{ row.category }}</span><strong class="event-title">{{ row.summary }}</strong><div class="muted preserve">{{ row.detail }}</div></td>
+      <td><a href="#evidence-{{ row.evidence_id }}">{{ row.name }}</a></td></tr>
+  {% else %}
+    <tr><td colspan="3" class="empty">No events match this view.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>

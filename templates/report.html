@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Forensic report{% endblock %}
+{% block body %}
+<section class="hero">
+  <a class="muted no-print" href="{{ url_for('workspace', case_id=case.id) }}">← Back to case</a>
+  <h1>Forensic investigation report</h1>
+  <h2>{{ case.title }}</h2>
+  <p>Case ID {{ case.id }} · Generated {{ generated }}</p>
+  <p class="preserve">{{ case.notes }}</p>
+  <p class="no-print">Use your browser’s Print command to save a PDF copy.</p>
+</section>
+<section class="panel section">
+  <h2>Evidence inventory</h2>
+  {% for item in evidence %}
+    <article class="report-item" id="evidence-{{ item.id }}">
+      <h3>{{ item.name }}</h3>
+      <dl><dt>Evidence ID</dt><dd>{{ item.id }}</dd><dt>Acquired (UTC)</dt><dd>{{ item.acquired }}</dd>
+        <dt>Source</dt><dd>{{ item.source or 'Unspecified' }}</dd>
+        <dt>Parser</dt><dd>{{ item.kind }} · {{ item.status }} · {{ item.count }} events</dd>
+        <dt>SHA-256</dt><dd><code>{{ item.sha256 }}</code></dd><dt>MD5</dt><dd><code>{{ item.md5 }}</code></dd>
+        <dt>Integrity at report time</dt><dd>{{ item.integrity }}</dd>
+        {% for key, value in item.metadata.items() %}
+          <dt>{{ key }}</dt><dd>{{ value|join(', ') if value is sequence and value is not string else value }}</dd>
+        {% endfor %}
+      </dl>
+    </article>
+  {% else %}<p>No evidence acquired.</p>{% endfor %}
+</section>
+<section class="panel section">
+  <h2>Incident timeline</h2>
+  <p>Times are normalized to UTC. Source clock drift and gaps in collection can affect ordering. File flags and rule matches require analyst interpretation.</p>
+  {% include 'timeline.html' %}
+</section>
+<section class="panel section">
+  <h2>Case activity</h2>
+  {% include 'audit.html' %}
+</section>
+{% endblock %}
